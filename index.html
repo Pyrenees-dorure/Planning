@@ -313,7 +313,24 @@ function buildGroups(rows,machine,slot,map,exclude){
     if(mi<g.minIdx){g.minIdx=mi;g.date0=r.date;}
     if(mi>g.maxIdx) g.maxIdx=mi;
   });
-  var arr=Object.keys(gm).map(function(k){gm[k].rows.sort(function(a,b){return a.mi-b.mi;});return gm[k];});
+  // Deux blocs de même nom (n° OF + client + désignation) qui ne se touchent
+  // pas sur la ligne sont deux OF distincts (comme à l'affichage) : on
+  // découpe chaque groupe en séquences contiguës de créneaux.
+  var arr=[];
+  Object.keys(gm).forEach(function(k){
+    var g0=gm[k];
+    g0.rows.sort(function(a,b){return a.mi-b.mi;});
+    var run=null;
+    g0.rows.forEach(function(x){
+      if(!run||x.mi>run.maxIdx+1){
+        run={key:k,rows:[],minIdx:x.mi,maxIdx:x.mi,done:false,client:g0.client,of_number:g0.of_number,designation:g0.designation,date0:x.r.date};
+        arr.push(run);
+      }
+      run.rows.push(x);
+      if(x.mi>run.maxIdx) run.maxIdx=x.mi;
+      if(getDone(x.r)) run.done=true;
+    });
+  });
   arr.sort(function(a,b){return a.minIdx-b.minIdx;});
   return arr;
 }
